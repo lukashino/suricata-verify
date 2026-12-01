@@ -1,0 +1,35 @@
+# IDS on a port that needs as many TX queues as RX queues (net_tap):
+# "tx-descriptors: auto" sets up one TX queue per worker.
+environment: tap
+requires:
+  min-version: 9
+  features:
+    - DPDK
+  command:
+    - python3
+    - ping
+    - jq
+    - grep
+  script:
+    - python3 -c 'import os; assert len(os.sched_getaffinity(0)) >= 3'
+args:
+  - --dpdk
+  - --runmode workers
+  - -vvv
+  - --include "${OUTDIR}/dpdk.yaml"
+  - -S "${TESTDIR}/../dpdk-config/icmp.rules"
+  - --set dpdk.interfaces.0.threads=2
+before: python3 "${TESTDIR}/../dpdk-config/prepare.py" net-tap 2
+# The bridge floods every frame to the tap port once it stops learning addresses.
+client: |
+  ip netns exec dut ip link set br0 type bridge ageing_time 0
+  ip netns exec dut ip link set sctap0 master br0
+  ip netns exec dut ip link set sctap0 up
+  ip netns exec client0 ping -c 3 -i 0.2 -W 2 10.200.0.1
+checks:
+  - shell:
+      args: "grep -F -- 'setting up TX queue 1: tx_desc: 512' suricata.log"
+  - stats:
+      capture.packets.__gt: 0
+  - shell:
+      args: jq -e -s 'any(.[]; .event_type == "alert" and .alert.signature_id == 1)' eve.json

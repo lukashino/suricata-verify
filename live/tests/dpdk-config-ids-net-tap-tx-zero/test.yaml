@@ -1,0 +1,30 @@
+# IDS on a port that needs TX queues (net_tap): "tx-descriptors: 0" sets up no
+# TX queues, the port fails to configure and the log says what to change.
+# net_tap requires TX queues since DPDK 22.03.
+environment: tap
+requires:
+  min-version: 9
+  features:
+    - DPDK
+  command:
+    - python3
+    - grep
+    - pkg-config
+  script:
+    - pkg-config --atleast-version=22.03 libdpdk
+    - python3 -c 'import os; assert len(os.sched_getaffinity(0)) >= 2'
+args:
+  - --dpdk
+  - --runmode workers
+  - -v
+  - --include "${OUTDIR}/dpdk.yaml"
+  - -S "${TESTDIR}/../dpdk-config/icmp.rules"
+  - --set dpdk.interfaces.0.threads=1
+  - --set dpdk.interfaces.0.tx-descriptors=0
+before: python3 "${TESTDIR}/../dpdk-config/prepare.py" net-tap 1
+exit-code: 1
+checks:
+  - shell:
+      args: grep -F -- 'failed to configure the device' suricata.log
+  - shell:
+      args: grep -F -- 'no TX queues are set up' suricata.log

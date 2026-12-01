@@ -1,0 +1,31 @@
+# IDS on a port with fewer TX queues than workers (net_pcap with two RX queues
+# and one TX queue): "tx-descriptors: auto" sets up no TX queues and Suricata
+# still receives packets.
+environment: tap
+requires:
+  min-version: 9
+  features:
+    - DPDK
+  command:
+    - python3
+    - ping
+    - jq
+    - grep
+  script:
+    - python3 -c 'import os; assert len(os.sched_getaffinity(0)) >= 3'
+args:
+  - --dpdk
+  - --runmode workers
+  - -v
+  - --include "${OUTDIR}/dpdk.yaml"
+  - -S "${TESTDIR}/../dpdk-config/icmp.rules"
+  - --set dpdk.interfaces.0.threads=2
+before: python3 "${TESTDIR}/../dpdk-config/prepare.py" net-pcap-asym 2
+client: ip netns exec client0 ping -c 3 -i 0.2 -W 2 10.200.0.1
+checks:
+  - shell:
+      args: grep -F -- 'device has 1 TX queues for 2 threads, no TX queues are set up' suricata.log
+  - stats:
+      capture.packets.__gt: 0
+  - shell:
+      args: jq -e -s 'any(.[]; .event_type == "alert" and .alert.signature_id == 1)' eve.json
