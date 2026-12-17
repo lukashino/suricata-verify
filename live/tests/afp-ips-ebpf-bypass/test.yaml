@@ -1,0 +1,30 @@
+environment: inline
+
+requires:
+  command:
+    - python3
+  features:
+    - EBPF
+  files:
+    - ebpf/bypass_filter.bpf
+
+args:
+  - --af-packet
+
+before: |
+  set -e
+  # include.yaml can only expand ${OUTDIR}/${TESTDIR}; stage the eBPF object there.
+  cp ${SRCDIR}/ebpf/bypass_filter.bpf ${OUTDIR}/bypass_filter.bpf
+
+server: |
+  exec ip netns exec server0 python3 ${TESTDIR}/server.py
+
+client: |
+  exec ip netns exec client0 python3 ${TESTDIR}/client.py
+
+checks:
+  - filter:
+      count: 1
+      match:
+        event_type: alert
+        alert.signature_id: 1
