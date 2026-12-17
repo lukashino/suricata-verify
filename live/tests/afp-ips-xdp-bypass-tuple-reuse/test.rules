@@ -1,0 +1,2 @@
+alert tcp any any -> any 7000 (flow:to_server; content:"BYPASS"; bypass; sid:1; rev:1;)
+alert tcp any 7000 -> any any (flow:to_client; content:"TRIPWIRE"; sid:2; rev:1;)

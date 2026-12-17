@@ -1,0 +1,47 @@
+environment: inline
+
+requires:
+  command:
+    - python3
+  features:
+    - XDP
+  files:
+    - ebpf/xdp_filter.bpf
+
+args:
+  - --af-packet
+
+before: |
+  set -e
+  # include.yaml can only expand ${OUTDIR}/${TESTDIR}; stage the XDP object there.
+  cp ${SRCDIR}/ebpf/xdp_filter.bpf ${OUTDIR}/xdp_filter.bpf
+
+server: |
+  exec ip netns exec server0 python3 ${TESTDIR}/server.py
+
+client: |
+  exec ip netns exec client0 python3 ${TESTDIR}/client.py
+
+checks:
+  - filter:
+      count: 1
+      match:
+        event_type: alert
+        alert.signature_id: 1
+
+  # The first flow was bypassed and timed out.
+  - filter:
+      count: 1
+      match:
+        event_type: flow
+        dest_port: 7000
+        flow.state: bypassed
+        flow.bypass: capture
+        flow.reason: timeout
+
+  # The second connection is inspected: the echoed tripwire alerts.
+  - filter:
+      count: 1
+      match:
+        event_type: alert
+        alert.signature_id: 2
