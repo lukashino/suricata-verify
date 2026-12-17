@@ -1,0 +1,22 @@
+%YAML 1.1
+---
+
+default-rule-path: ${TESTDIR}
+rule-files:
+  - test.rules
+
+# AF_PACKET inline copy-mode (IPS) with the eBPF socket filter bypass on the
+# client interface only.
+af-packet:
+  - interface: client0
+    cluster-id: 91
+    copy-mode: ips
+    copy-iface: server0
+    bypass: yes
+    ebpf-filter-file: ${OUTDIR}/bypass_filter.bpf
+  - interface: server0
+    cluster-id: 92
+    copy-mode: ips
+    copy-iface: client0
+  - interface: default
+    cluster-type: cluster_flow
