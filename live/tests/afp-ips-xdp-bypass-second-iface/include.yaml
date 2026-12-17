@@ -1,0 +1,25 @@
+%YAML 1.1
+---
+
+default-rule-path: ${TESTDIR}
+rule-files:
+  - test.rules
+
+# AF_PACKET inline copy-mode (IPS) with XDP bypass on both capture interfaces.
+af-packet:
+  - interface: client0
+    cluster-id: 91
+    copy-mode: ips
+    copy-iface: server0
+    bypass: yes
+    xdp-mode: soft
+    xdp-filter-file: ${OUTDIR}/xdp_filter.bpf
+  - interface: server0
+    cluster-id: 92
+    copy-mode: ips
+    copy-iface: client0
+    bypass: yes
+    xdp-mode: soft
+    xdp-filter-file: ${OUTDIR}/xdp_filter.bpf
+  - interface: default
+    cluster-type: cluster_flow
