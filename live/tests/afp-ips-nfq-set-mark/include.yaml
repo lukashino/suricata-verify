@@ -1,0 +1,18 @@
+%YAML 1.1
+---
+
+default-rule-path: ${TESTDIR}
+rule-files:
+  - test.rules
+
+af-packet:
+  - interface: client0
+    cluster-id: 80
+    copy-mode: ips
+    copy-iface: server0
+  - interface: server0
+    cluster-id: 81
+    copy-mode: ips
+    copy-iface: client0
+  - interface: default
+    cluster-type: cluster_flow

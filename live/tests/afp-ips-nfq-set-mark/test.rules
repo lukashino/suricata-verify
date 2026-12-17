@@ -1,0 +1,1 @@
+alert icmp any any -> any any (msg:"set mark"; itype:8; nfq_set_mark:0x1/0x1; sid:1;)

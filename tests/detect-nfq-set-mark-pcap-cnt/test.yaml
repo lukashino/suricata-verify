@@ -1,0 +1,17 @@
+requires:
+  features:
+    - NFQ
+
+pcap: ../detect-bytemath-01/input.pcap
+
+args:
+  - -k none
+
+checks:
+  # The alert on the first packet of the pcap reports that packet.
+  - filter:
+      count: 1
+      match:
+        event_type: alert
+        alert.signature_id: 1
+        pcap_cnt: 1

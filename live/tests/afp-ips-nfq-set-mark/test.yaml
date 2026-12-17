@@ -1,0 +1,20 @@
+environment: inline
+
+requires:
+  command:
+    - ping
+  features:
+    - NFQ
+
+args:
+  - --af-packet
+
+client: |
+  exec ip netns exec client0 ping -c 3 -i 0.2 -W 1 10.200.0.1
+
+checks:
+  - filter:
+      count: 3
+      match:
+        event_type: alert
+        alert.signature_id: 1
