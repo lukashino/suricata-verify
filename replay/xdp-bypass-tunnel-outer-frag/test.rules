@@ -1,0 +1,1 @@
+alert udp any any -> any 2000 (msg:"bypass"; bypass; sid:1;)

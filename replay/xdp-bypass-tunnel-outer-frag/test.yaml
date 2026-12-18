@@ -1,0 +1,30 @@
+requires:
+  min-version: 9
+  os: linux
+  features:
+    - EBPF
+  files:
+    - ebpf/xdp_filter.bpf
+
+tcpreplay_args:
+  - --pps=100
+
+args:
+  - --set af-packet.0.xdp-filter-file=${SRCDIR}/ebpf/xdp_filter.bpf
+
+timeout: 3
+
+checks:
+  # the small packets after the first one are dropped by XDP
+  - filter:
+      count: 1
+      match:
+        event_type: flow
+        src_port: 3001
+        flow.bypass: capture
+        flow.bypassed.pkts_toserver.__gt: 0
+  # XDP drops all fragments of an outer packet or none: Suricata must not
+  # be left with fragments it can never reassemble
+  - stats:
+      defrag.ipv4.fragments: 20
+      defrag.ipv4.reassembled: 10
