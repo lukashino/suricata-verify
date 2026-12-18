@@ -1,0 +1,2 @@
+alert udp any any -> any 2000 (msg:"bypass flow 1"; bypass; sid:1;)
+alert udp any any -> any 2001 (msg:"flow 2 content"; content:"evil"; sid:2;)
