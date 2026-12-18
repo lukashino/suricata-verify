@@ -1,0 +1,21 @@
+requires:
+  min-version: 9
+  os: linux
+  features:
+    - EBPF
+  files:
+    - ebpf/xdp_filter.bpf
+
+tcpreplay_args:
+  - --pps=100
+
+args:
+  - --set af-packet.0.xdp-filter-file=${SRCDIR}/ebpf/xdp_filter.bpf
+
+timeout: 3
+
+checks:
+  # XDP passes the frames it can't parse: Suricata decodes all 5
+  - stats:
+      decoder.gre: 5
+      decoder.erspan: 5
